@@ -28,3 +28,14 @@ Cartographer, Nav2, RViz는 WSL2 원격 PC에서 실행 SHALL 되며 로봇 SBC�
 #### Scenario: 자율 주행
 - **WHEN** `stella_navigation2 navigation2.launch.py map:=$HOME/map.yaml` 실행 후 RViz에서 목표를 지정하면
 - **THEN** 로봇이 목표 지점까지 이동한다
+
+### Requirement: Wired PC and Wireless Robot Network
+PC(이더넷 고정 IP)와 로봇(Wi-Fi)은 같은 서브넷에서 통신 SHALL 하며, 로봇 IP는 재부팅 후에도 변하지 않아야 한다.
+
+#### Scenario: 로봇 재부팅 후 재연결
+- **WHEN** 로봇을 재부팅하고 bringup을 다시 실행하면
+- **THEN** 로봇이 같은 IP로 접속되고 PC에서 토픽이 다시 탐색된다
+
+#### Scenario: 다중 네트워크 어댑터
+- **WHEN** PC에 이더넷 외의 어댑터(Wi-Fi, Hyper-V, Tailscale)가 함께 활성화되어 있어도
+- **THEN** DDS는 지정한 이더넷 IP만 사용해 통신한다

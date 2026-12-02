@@ -23,3 +23,13 @@
 ## Risks
 - Foxy EOL: 장기적으로 로봇 OS를 22.04/Humble로 올릴 때 이 change를 재작성해야 함
 - Wi-Fi 품질에 따라 `/scan`, `/map` 지연
+
+## Network Topology (유선 PC + 무선 로봇)
+- PC는 이더넷 고정 IP, 로봇은 Wi-Fi(DHCP 예약). 같은 공유기·같은 서브넷이 전제.
+- 유선↔무선 구간에서는 멀티캐스트 탐색이 불안정할 수 있어 **Discovery Server(unicast)를 기본안**으로 한다.
+  PC가 고정 IP이므로 로봇 쪽 설정이 `ROS_DISCOVERY_SERVER=<PC_IP>:11811` 한 줄로 끝난다.
+- PC에 어댑터(이더넷, Wi-Fi, Hyper-V, 이후 Tailscale)가 여럿이면 DDS가 잘못된 주소를 알릴 수 있으므로
+  `interfaceWhiteList`로 이더넷 IP만 사용한다.
+- 시간 동기화는 인터넷이 없을 수 있으므로 PC를 NTP 기준으로 두는 방안을 준비한다 (TF 시간 오류 방지).
+- 로봇 Wi-Fi는 절전 모드를 끄고, 가능하면 5 GHz를 쓴다.
+- 상세 구성도: `docs/architecture.md`
