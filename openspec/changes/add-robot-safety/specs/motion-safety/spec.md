@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Command Timeout Stop
-`stella_safety`는 유효한 이동 명령이 0.5초 이상 수신되지 않으면 `/cmd_vel`에 0 속도를 발행 SHALL 한다.
+### Requirement: Command Timeout Stop on Robot
+로봇의 `stella_safety`는 유효한 이동 명령이 0.5초 이상 수신되지 않으면 `/cmd_vel`에 0 속도를 발행 SHALL 한다.
 
-#### Scenario: 웹 연결 끊김
-- **WHEN** 사용자가 조종 중 브라우저 탭을 닫거나 네트워크가 끊기면
+#### Scenario: Windows 연결 끊김
+- **WHEN** 사용자가 조종 중 브라우저 탭을 닫거나 Windows 네트워크가 끊기면
 - **THEN** 0.5초 이내에 로봇이 정지한다
+
+#### Scenario: Jetson 정지
+- **WHEN** 조종 중 Jetson이 멈추거나 Jetson과 로봇 사이 네트워크가 끊기면
+- **THEN** Jetson의 도움 없이 로봇이 0.5초 이내에 정지한다
 
 ### Requirement: Single cmd_vel Publisher
 `/cmd_vel`은 `stella_safety`만 발행 SHALL 하며, 웹(`/cmd_vel_web`)과 Nav2(`/cmd_vel_nav`) 입력은 우선순위에 따라 선택된다.

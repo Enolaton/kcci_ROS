@@ -1,14 +1,27 @@
 # kcci_ROS
 
 STELLA N2(ROS2 Foxy, ODROID-C4)를 Windows 환경에서 조종·모니터링하기 위한 프로젝트입니다.
+구성: **Windows(원격 제어) ↔ Jetson Nano(웹 서버·관제) ↔ 이동로봇(ODROID)**. 기간: 2026-12-02 ~ 12-23.
 
 ## 문서
 | 문서 | 내용 |
 |---|---|
 | [docs/plan.md](docs/plan.md) | 계획서: 범위, 성공 기준, 체크리스트, 위험, 검증 계획 |
-| [docs/architecture.md](docs/architecture.md) | 시스템 구성도, 네트워크, 데이터 흐름, 안전 계층 |
-| [openspec/project.md](openspec/project.md) | 프로젝트 맥락과 A/B/C 구조 결정 |
-| [openspec/changes/](openspec/changes) | 변경 단위 기획 (`add-wsl2-remote-pc`, `add-web-remote-control`) |
+| [docs/roadmap.md](docs/roadmap.md) | 일정: 마일스톤, 주간 계획, 의사결정 시점 |
+| [docs/architecture.md](docs/architecture.md) | 시스템 구성 (현재 → 목표 3계층), 네트워크, 안전 계층 |
+| [docs/interfaces.md](docs/interfaces.md) | 토픽·웹 API 계약 (초안) |
+| [docs/team.md](docs/team.md) | 팀 운영: 브랜치, PR, Slack |
+| [openspec/project.md](openspec/project.md) | 프로젝트 맥락과 구조 결정 |
+| [openspec/changes/](openspec/changes) | 작업 정의 (담당·기한·예상·완료 기준) |
+
+## 디렉터리
+`robot/`(로봇), `hub/`(Jetson), `web/`(웹 서버·UI), `tools/`(점검·가짜 로봇), `docs/`, `openspec/`
+
+## 작업 단위 (OpenSpec change)
+`setup-team-workflow` → `verify-robot-baseline` → `add-jetson-hub` · `add-robot-safety` → `add-web-remote-control`
+
+## 브랜치
+`main` ← `dev` ← 개인 브랜치(`HSJ`, `JSH`, `CJW`). PR로만 병합합니다.
 
 ## 상태
-기획 단계입니다. 구현은 시작하지 않았습니다. 진행률은 `openspec list`로 확인합니다.
+기획 단계입니다. 진행률은 `openspec list`로 확인합니다.

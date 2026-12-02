@@ -1,32 +1,21 @@
-# Design: 웹 원격 조종
+# Design: 웹 원격 조종·관제
+
+API·토픽 계약은 `docs/interfaces.md`, 안전 로직은 `add-robot-safety`를 따른다.
 
 ## Topology
 ```
-[Browser (Windows/폰)] --HTTPS/WS over Tailscale--> [ODROID-C4]
-                                                    ├ stella_web (FastAPI + rclpy)
-                                                    │   pub  /cmd_vel_web (Twist)
-                                                    │   pub  /goal_pose, /initialpose
-                                                    │   sub  /odom, /map(저빈도), /tf
-                                                    ├ stella_safety (watchdog/mux)
-                                                    │   sub  /cmd_vel_web, /cmd_vel_nav
-                                                    │   pub  /cmd_vel  → stella_md_node
-                                                    └ stella_bringup (기존)
-[WSL2 PC] Nav2 (선택) --DDS(Discovery Server over Tailscale)--> 로봇
+[Windows 브라우저] --HTTP/WS--> [Jetson: stella_web] --DDS--> [로봇: stella_safety → stella_md]
 ```
 
 ## Decisions
-1. **C-2 방식 채택 (rosbridge 미사용)**: ROS 전체 노출 대신 필요한 API만 공개, 입력 검증·속도 제한을 서버에서 수행.
-2. **cmd_vel 경로 분리**: 웹·Nav2는 `/cmd_vel`에 직접 쓰지 않고 `stella_safety`만 `/cmd_vel`을 발행.
-   - 우선순위: 비상정지 > 웹 수동 조종 > Nav2
-   - 타임아웃 0.5 s 동안 입력 없으면 0 속도 발행
-   - 속도 제한: 선속도 ≤ 0.3 m/s, 각속도 ≤ 1.5 rad/s (설정값)
-   - Nav2 사용 시 Nav2의 출력을 `/cmd_vel_nav`로 remap
-3. **실시간 채널**: 조종 입력은 WebSocket 20 Hz heartbeat 포함; 연결 끊김 즉시 정지.
-4. **지도 전송**: `/map`은 변경 시에만 PNG로 변환해 HTTP로 제공 (JSON 직송 회피).
-5. **Tailscale**: 로봇·운영 기기만 tailnet 가입, ACL로 `tag:robot` 포트 8000만 허용. 공용 인터넷 포트 개방 금지.
-6. **Nav2 위치**: 기본은 WSL2 PC (C4 연산 부족). DDS over Tailscale는 멀티캐스트 불가 → Discovery Server 사용.
+1. **rosbridge를 쓰지 않는다.** `stella_web`이 필요한 API만 노출한다. 입력 검증과 속도 제한을 서버에서도 수행한다.
+2. **조종 채널은 WebSocket 20 Hz.** 연결이 끊기면 서버가 즉시 `/cmd_vel_web`에 0을 발행한다 (로봇 watchdog은 별도의 두 번째 방어선).
+3. **로봇 없이 개발한다.** `tools/mock_robot`이 `/odom`, `/scan`, `/imu`를 발행하고 `/cmd_vel_web`을 받아 로그로 남긴다.
+4. **지도는 PNG로 변환해 HTTP로 제공한다** (선택 기능, JSON 직송 회피).
+5. **관제 화면은 구간별 상태를 표시한다:** Windows↔Jetson, Jetson↔로봇, 센서(`odom`/`scan`/`imu`) 수신.
+6. **인증:** 토큰은 환경 변수에서 읽고 저장소에 넣지 않는다.
+7. **외부 접속(선택):** Tailscale ACL로 허용 기기를 제한하고 공용 인터넷에 포트를 열지 않는다.
 
-## Open Questions
-- `stella_md_node`가 `/cmd_vel` 미수신 시 마지막 속도를 유지하는지 실측 필요 (watchdog 설계 근거)
-- Foxy용 rosbridge/foxglove_bridge 지원 여부 (C-1 대안 검토 시)
-- C4에서 slam_toolbox/Nav2 경량 설정 구동 가능성
+## Risks
+- Jetson에서 `rclpy`가 동작하지 않을 수 있다 (Foxy 환경 문제) → `add-jetson-hub` 12/09 게이트 결과에 따라 웹 서버 위치 조정
+- 통합 시험 기간이 짧다(12/17~18) → 필수 기능만 시험
