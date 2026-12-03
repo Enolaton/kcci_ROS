@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.svg" width="120" alt="logo"></p>
+
 # kcci_ROS
 
 STELLA N2(ROS2 Foxy, ODROID-C4)를 Windows 환경에서 조종·모니터링하기 위한 프로젝트입니다.
