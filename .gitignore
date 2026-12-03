@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 팀 내부 역할 확정 문서 (공유는 Slack 공지사항)
+docs/roles.md
