@@ -3,8 +3,6 @@
 팀원 3명: **HSJ, JSH, CJW**. 역할(누가 로봇·허브·웹을 맡는지)은 **기획 허가와 준비물 정리가 끝난 뒤 확정**한다.
 확정 전까지 모든 작업의 담당은 `미정`이다.
 
-GitHub ID: **HSJ = `GGomak1`**, **JSH = `ning00120-pixel`**, **CJW = `Enolaton`** (2026-12-03 확인).
-
 **메인 에이전트**는 일정·작업 정의·진행 관리·보고·저장소 관리를 맡는 AI 에이전트다. 문서의 `(메인 에이전트)` 표시는 그가 하는 작업이다.
 `(사람)` 표시는 계정 로그인, 앱 설치, 장비 조작처럼 사람만 할 수 있는 작업이다.
 
@@ -64,7 +62,7 @@ main                 ← 완성본만 (dev에서 PR로만)
 | 디렉터리 | 내용 | 관련 change |
 |---|---|---|
 | `robot/` | 로봇(ODROID)에 올라가는 코드 (`stella_safety`) | `add-robot-safety`, `verify-robot-baseline` |
-| `hub/` | 파이2(판단) 환경·설정·스크립트 (ROS2, DDS) | `add-jetson-hub` (이름은 후속 PR에서 `add-pi-hub`로 변경) |
+| `hub/` | Jetson 환경·설정·스크립트 (Foxy, DDS, Nav2) | `add-jetson-hub` |
 | `web/` | 웹 서버(`stella_web`)와 Windows 브라우저 UI | `add-web-remote-control` |
 | `tools/` | 점검 스크립트, 가짜 로봇(mock) | 공통 |
 | `docs/` | 계획서, 구성도, 인터페이스, 일정 | 공통 |
