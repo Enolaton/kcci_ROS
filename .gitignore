@@ -224,3 +224,16 @@ __marimo__/
 
 # 팀 내부 역할 확정 문서 (공유는 Slack 공지사항)
 docs/roles.md
+
+# 개인정보·용량 보호: 사람이 찍힌 영상·이미지, rosbag, 모델 파일은 저장소에 올리지 않는다 (공유 드라이브에 보관)
+*.mp4
+*.mov
+*.avi
+*.mkv
+rosbag2_*/
+*.bag
+*.db3
+*.onnx
+*.tflite
+*.pt
+*.pth

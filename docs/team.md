@@ -64,7 +64,7 @@ main                 ← 완성본만 (dev에서 PR로만)
 | 디렉터리 | 내용 | 관련 change |
 |---|---|---|
 | `robot/` | 로봇(ODROID)에 올라가는 코드 (`stella_safety`) | `add-robot-safety`, `verify-robot-baseline` |
-| `hub/` | Jetson 환경·설정·스크립트 (Foxy, DDS, Nav2) | `add-jetson-hub` |
+| `hub/` | 파이2(판단) 환경·설정·스크립트 (ROS2, DDS) | `add-jetson-hub` (이름은 후속 PR에서 `add-pi-hub`로 변경) |
 | `web/` | 웹 서버(`stella_web`)와 Windows 브라우저 UI | `add-web-remote-control` |
 | `tools/` | 점검 스크립트, 가짜 로봇(mock) | 공통 |
 | `docs/` | 계획서, 구성도, 인터페이스, 일정 | 공통 |
