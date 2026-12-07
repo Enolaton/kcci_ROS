@@ -5,13 +5,15 @@
 
 기준은 [plan.md](plan.md)와 [architecture.md](architecture.md)다. 수동 조종은 범위에서 제외했으므로 `/cmd_vel_web`·`WS /ws/teleop`은 없다.
 
-## 1. ROS2 토픽 (파이2 ↔ 로봇, DDS)
+## 1. 토픽·서비스 (로봇의 ROS2, 파이2는 rosbridge로 접근)
+파이1·파이2에는 ROS2가 없다. 아래 이름은 로봇의 ROS2 토픽·서비스이거나(파이2는 rosbridge(WebSocket)로 구독·발행), 파이2·파이1 프로그램이 주고받는 JSON 메시지의 논리 이름이다 **[초안]**. `/auto_state`, `/auto_enable`은 파이2 판단 프로그램 ↔ 파이1 웹 서버 사이의 메시지이며 전달 방식은 §3에서 정한다.
+
 | 토픽 | 타입 | 발행 → 구독 | 비고 |
 |---|---|---|---|
 | `/cmd_vel` | `geometry_msgs/Twist` | `stella_safety` → `stella_md_node` | [사실] 구독 확인. **발행은 `stella_safety`만** |
 | `/cmd_vel_auto` | `geometry_msgs/Twist` | 파이2 판단 노드 → `stella_safety` | [초안] 자동 주행 명령. 상태 머신 출력 |
-| `/auto_state` | `std_msgs/String` (JSON) | 파이2 판단 노드 → 웹 서버 | [초안] 아래 형식 참고 |
-| `/auto_enable` | `std_srvs/SetBool` | 웹 서버 → 파이2 판단 노드 | [초안] `data=true` 자동 모드 시작, `false` 정지 |
+| `/auto_state` | JSON 메시지 | 파이2 판단 프로그램 → 웹 서버 | [초안] 아래 형식 참고 |
+| `/auto_enable` | JSON 요청 `{"enable":true}` | 웹 서버 → 파이2 판단 프로그램 | [초안] true 자동 모드 시작, false 정지 |
 | `/estop` | `std_srvs/SetBool` | 웹 서버 → `stella_safety` | [초안] `data=true` 발동, `false` 해제 |
 | `/safety_state` | `std_msgs/String` (JSON) | `stella_safety` → 웹 서버 | [초안] 상태(정상/타임아웃/비상정지), 현재 출력 속도 |
 | `/odom` | `nav_msgs/Odometry` | `stella_md_node` → 전체 | [사실] frame `odom`→`base_footprint` |
@@ -47,8 +49,9 @@
 1단계(12/07~12/09) 시험 후 채운다.
 | 구간 | 보내는 것 | 후보 방식 | 비고 |
 |---|---|---|---|
-| 파이1 → 파이2 | 카메라 영상 또는 1차 가공 값 | ROS 토픽 / RTSP / 기타 | 지연·손실·CPU 사용률 측정 후 선택 |
-| 로봇 ↔ 파이1 (3단계) | `/odom`·`/scan` 요약, `/estop` | rosbridge / WebSocket / MQTT | 파이1은 Pi OS라 ROS2가 없음 **[추정]** |
+| 파이1 → 파이2 | 카메라 영상 또는 1차 가공 값 | RTSP / WebSocket / ZeroMQ / 기타 (ROS2 없음) | 지연·손실·CPU 사용률 측정 후 선택 |
+| 파이2 ↔ 로봇 (2단계) | `/scan`·`/odom`·`/imu` 구독, `/cmd_vel_auto` 발행 | rosbridge(WebSocket) | 로봇에 `rosbridge_suite` 설치 필요 **[추정, 12/10 시험]** |
+| 로봇 ↔ 파이1 (3단계) | `/odom`·`/scan` 요약, `/estop` | rosbridge 재사용 / WebSocket / MQTT | 파이1은 ROS2 없음 **[미정]** |
 
 ## 4. 변경 절차
 1. 이 문서를 수정하는 PR을 올리고 영향받는 트랙의 팀원을 리뷰어로 지정한다.
