@@ -48,7 +48,7 @@ flowchart LR
 
   UI <-- "HTTP / WebSocket" --> WEB
   WEB <-- "[미정] 연결 방식" --> AUTO
-  ROB <-- "ROS2 DDS 또는 웹 서버 경유 [미정]" --> WEB
+  ROB <-- "rosbridge(WebSocket) 후보 [미정]" --> WEB
   AUTO --- VIS
   SAFE -- "/cmd_vel" --> BRING
   BRING --> HW
@@ -74,7 +74,7 @@ flowchart LR
 핵심 변화
 - **Windows는 ROS 노드가 아니라 웹 클라이언트**다. WSL2, DDS 멀티캐스트, Windows 방화벽 같은 ROS 네트워크 문제가 Windows 쪽에서 사라진다.
 - **안전 로직은 로봇(ODROID)에 둔다.** 파이1·파이2·PC가 멈추거나 네트워크가 끊겨도 로봇이 스스로 선다.
-- 파이1은 Ubuntu 24.04라 ROS2 Jazzy를 공식 패키지로 설치할 수 있다. 3단계에서 로봇·파이2와 어떻게 연결할지(ROS2 DDS 또는 다른 방식)는 **[미정]**이다 (plan.md §11).
+- **ROS2는 로봇(Foxy)에서만 쓴다.** 파이1(Ubuntu 24.04)·파이2(Pi OS)에는 ROS2와 Docker를 두지 않고 일반 프로그램으로 만든다(2026-12-07 결정). 파이2 ↔ 로봇은 로봇의 rosbridge(WebSocket)로 연결한다 **[추정, 12/10 시험]**. 3단계 파이1 ↔ 로봇도 같은 방식이 후보다 (plan.md §11).
 
 ## 2. 구성 요소와 책임
 
@@ -85,7 +85,7 @@ flowchart LR
 | 파이1 | `stella_web` | 웹 API, 인증, 로봇·파이2 값 중계 | 신규 (3단계) |
 | 파이2 | 주행 판단 | 라이다 기반 상태 머신(전진 · 정지 · 회전), 정지 이유·거리 산출 | 신규 |
 | 파이2 | 사람 인식 | 영상 수신·사람 검출 (CPU 추론, 이벤트 기반 ~5 fps) | 신규 |
-| 파이2 | Fast DDS Discovery Server | 노드 탐색(유선↔무선) | 필요 시 |
+| 로봇 | rosbridge (`rosbridge_suite`, WebSocket) | 로봇 토픽·서비스를 파이2 프로그램에 노출 | 신규, Foxy 설치 가능 여부 시험 **[추정]** |
 | 로봇 | `stella_bringup` (`stella_md`, `ydlidar_ros`, `stella_ahrs`) | 구동·센서 발행 | 기존, **수정하지 않음** |
 | 로봇 | `stella_safety` | `/cmd_vel` 유일 발행자, watchdog, 비상정지, 속도 제한, 근접 정지(결정 필요) | 신규 |
 
@@ -113,8 +113,8 @@ PC     → [웹 연결 끊김] → 파이1 stella_web: 자동 모드 중단 + �
 
 - 모든 기기는 같은 서브넷에 있어야 한다. 파이가 유선인지 Wi-Fi인지는 **[미정]**이다.
 - PC ↔ 파이1: HTTP/WebSocket(예: 8000 포트)만 사용한다.
-- 파이2 ↔ 로봇: ROS2 DDS. 파이2는 Raspberry Pi OS라 ROS2 공식 패키지가 없다 **[추정]**. **Pi OS에 Jazzy를 직접 설치해 시험하는 것이 기본안**이고, 설치가 안 되거나 Foxy 로봇과의 통신이 안 되면 로봇 쪽 중계나 판단 노드 위치 재검토로 바꾼다 (게이트 12/10). 유선↔무선 구간에서는 멀티캐스트가 불안정할 수 있어 **Discovery Server(unicast)** 를 기본안으로 한다 (`ROS_DISCOVERY_SERVER=<PI2_IP>:11811`). 양쪽 `ROS_DOMAIN_ID`, RMW를 통일한다 **[미검증]**.
-- 파이1 ↔ 파이2, 파이1 ↔ 로봇: ROS2가 아닌 연결(rosbridge, WebSocket, MQTT, RTSP 등)이 후보다. 1단계 통신 시험 결과로 정한다 **[미정]**.
+- 파이2 ↔ 로봇: **rosbridge(WebSocket)**. 로봇이 WebSocket 서버(포트는 시험 때 정함), 파이2의 판단 프로그램이 클라이언트다. 파이1·파이2에 ROS2·Docker가 없으므로 배포판 혼합, Discovery Server, `ROS_DOMAIN_ID` 문제가 없다. 대신 로봇(ODROID)의 부하와 `/scan` JSON 전송 지연이 위험이다 **[추정, 12/10 게이트 시험]**. rosbridge 포트는 파이2·파이1 IP에서만 접속되게 제한한다.
+- 파이1 ↔ 파이2: RTSP, WebSocket, ZeroMQ, MQTT 등이 후보다. 1단계 통신 시험 결과로 정한다 **[미정]**. 파이1 ↔ 로봇(3단계)은 로봇 rosbridge 재사용이 후보다 **[미정]**.
 - 로봇 Wi-Fi는 절전 모드를 끄고, 로봇 IP는 DHCP 예약으로 고정한다. 공유기 AP 격리는 꺼져 있어야 한다 **[추정: 확인 필요]**.
 - 시간 동기화: 지연 측정을 위해 파이2에 chrony 등을 둔다. 인터넷이 없을 수 있으므로 기준 장치를 정해야 한다 **[미정]**.
 - 외부 접속(Tailscale)은 이번 범위에서 제외했다(백로그). 공용 인터넷에 포트를 열지 않는다.
@@ -135,7 +135,7 @@ PC     → [웹 연결 끊김] → 파이1 stella_web: 자동 모드 중단 + �
 | 구성 단계 | 기간 | 내용 | change |
 |---|---|---|---|
 | 0 (기준선) | 시작 전 | 현재 Ubuntu PC ↔ 로봇으로 연결, teleop, `cmd_vel` 중단 시 동작 실측 | `verify-robot-baseline` |
-| 1 | 12/07~12/09 | 카메라 → 파이1 → 파이2 통신·영상 가공 분담 시험, 파이2 ROS 환경 | `add-pi-hub` |
+| 1 | 12/07~12/09 | 카메라 → 파이1 → 파이2 통신·영상 가공 분담 시험, 파이 간 전송 방식 선택 | `add-pi-hub` |
 | 2 | 12/10~12/16 | 파이1 자리를 로봇으로 교체: 파이2 ↔ 로봇, 안전 노드, 라이다 정지·회전, 사람 인식 연결 | `add-robot-safety`, `add-corridor-autonomy`(신설 예정) |
 | 3 | 12/17~12/22 | 파이1을 웹 서버로 전환, 로봇 ↔ 웹 서버 ↔ 판단, 브라우저 화면 | `add-web-remote-control` |
 | 후반 | 12/19 이후 | 지도·SLAM·Nav2 (선택) | — |
@@ -144,12 +144,12 @@ PC     → [웹 연결 끊김] → 파이1 stella_web: 자동 모드 중단 + �
 
 | 항목 | 영향 | 확인 방법 |
 |---|---|---|
-| **파이2(Pi OS)의 ROS2 환경** (Pi OS 직접 설치 / 로봇 쪽 중계) | Foxy 로봇과의 통신 가능 여부 | 1단계·2단계 초반 통신 시험 (게이트 12/10) |
+| **로봇 rosbridge 설치·성능** (Foxy, `/scan` JSON 부하) | 파이2↔로봇 연결 가능 여부, ODROID 부하 | 2단계 초반 시험 (게이트 12/10) |
 | **파이1(Ubuntu 24.04) ↔ 로봇·파이2 연결 방식** | 3단계 구조, 웹 서버 부하·지연 | 1단계 파이 간 통신 시험 |
 | 정지 신호 경로 (웹 서버 경유만 / 로봇 직통 병행) | 정지 신뢰도 | 설계 결정 (제안: 직통 병행) |
 | 2단계에서 카메라를 로봇에 다는 방법 | 영상 경로 | 12/10 전 결정 |
 | CPU 추론 성능 (5 fps, 지연 0.5초) | AI HAT 도입 여부 | 12/11 첫 측정 |
 | 로봇 SD카드 이미지가 ROS2용인지 | 아니면 이미지 교체 | 로봇에서 `printenv ROS_DISTRO` |
-| 공유기 AP 격리·멀티캐스트 | DDS 탐색 방식 | `ping`, 토픽 탐색 시험 |
+| 공유기 AP 격리 | 기기 간 접속 가능 여부 | `ping`, WebSocket 접속 시험 |
 | `/cmd_vel` 중단 시 로봇 동작 | `stella_safety` 설계 근거 | 0단계 실측 |
 | ODROID-C4의 여유 자원 | `stella_safety` 추가 가능 여부 | 0단계 `top` |
