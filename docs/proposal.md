@@ -40,7 +40,7 @@
 | 구분 | 내용 |
 |---|---|
 | 이동로봇 | STELLA N2 (ODROID-C4, Ubuntu 20.04, ROS2 Foxy) |
-| 라즈베리파이 | Raspberry Pi 5 2대 (파이1: Raspberry Pi OS, 파이2: Ubuntu 24.04 LTS) |
+| 라즈베리파이 | Raspberry Pi 5 2대 (파이1: Ubuntu 24.04 LTS, 파이2: Raspberry Pi OS) |
 | 카메라 | 라즈베리파이용 카메라 모듈 (모델 미정) |
 | 네트워크 | 공유기 (사설 네트워크) |
 | 시험용 PC | Windows PC (브라우저), 기준선용 Ubuntu 원격 PC |

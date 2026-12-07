@@ -48,7 +48,7 @@
 | 구간 | 보내는 것 | 후보 방식 | 비고 |
 |---|---|---|---|
 | 파이1 → 파이2 | 카메라 영상 또는 1차 가공 값 | ROS 토픽 / RTSP / 기타 | 지연·손실·CPU 사용률 측정 후 선택 |
-| 로봇 ↔ 파이1 (3단계) | `/odom`·`/scan` 요약, `/estop` | rosbridge / WebSocket / MQTT | 파이1은 Pi OS라 ROS2가 없음 **[추정]** |
+| 로봇 ↔ 파이1 (3단계) | `/odom`·`/scan` 요약, `/estop` | ROS2 DDS(Jazzy) / rosbridge / WebSocket / MQTT | 파이1은 Ubuntu 24.04라 Jazzy 설치가 가능함 **[추정]** |
 
 ## 4. 변경 절차
 1. 이 문서를 수정하는 PR을 올리고 영향받는 트랙의 팀원을 리뷰어로 지정한다.

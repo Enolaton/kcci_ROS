@@ -31,11 +31,11 @@ flowchart LR
     UI["브라우저 / 관제 화면"]
   end
 
-  subgraph P1["② 파이1 (Raspberry Pi 5, Pi OS)"]
+  subgraph P1["② 파이1 (Raspberry Pi 5, Ubuntu 24.04 LTS)"]
     WEB["stella_web<br/>웹 서버 · 관제"]
   end
 
-  subgraph P2["③ 파이2 (Raspberry Pi 5, Ubuntu 24.04)"]
+  subgraph P2["③ 파이2 (Raspberry Pi 5, Raspberry Pi OS)"]
     AUTO["주행 판단<br/>상태 머신 (/cmd_vel_auto)"]
     VIS["사람 인식<br/>CPU 추론"]
   end
@@ -74,7 +74,7 @@ flowchart LR
 핵심 변화
 - **Windows는 ROS 노드가 아니라 웹 클라이언트**다. WSL2, DDS 멀티캐스트, Windows 방화벽 같은 ROS 네트워크 문제가 Windows 쪽에서 사라진다.
 - **안전 로직은 로봇(ODROID)에 둔다.** 파이1·파이2·PC가 멈추거나 네트워크가 끊겨도 로봇이 스스로 선다.
-- 파이1은 Raspberry Pi OS라 ROS2가 기본으로 없다. 3단계에서 로봇·파이2와 어떻게 연결할지는 **[미정]**이다 (plan.md §11).
+- 파이1은 Ubuntu 24.04라 ROS2 Jazzy를 공식 패키지로 설치할 수 있다. 3단계에서 로봇·파이2와 어떻게 연결할지(ROS2 DDS 또는 다른 방식)는 **[미정]**이다 (plan.md §11).
 
 ## 2. 구성 요소와 책임
 
@@ -113,7 +113,7 @@ PC     → [웹 연결 끊김] → 파이1 stella_web: 자동 모드 중단 + �
 
 - 모든 기기는 같은 서브넷에 있어야 한다. 파이가 유선인지 Wi-Fi인지는 **[미정]**이다.
 - PC ↔ 파이1: HTTP/WebSocket(예: 8000 포트)만 사용한다.
-- 파이2 ↔ 로봇: ROS2 DDS. 파이2는 Ubuntu 24.04라 **Jazzy 직접 설치가 기본안**이고, Foxy 로봇과의 통신이 안 되면 Foxy Docker 또는 로봇 쪽 중계로 바꾼다 (게이트 12/10). 유선↔무선 구간에서는 멀티캐스트가 불안정할 수 있어 **Discovery Server(unicast)** 를 기본안으로 한다 (`ROS_DISCOVERY_SERVER=<PI2_IP>:11811`). 양쪽 `ROS_DOMAIN_ID`, RMW를 통일한다 **[미검증]**.
+- 파이2 ↔ 로봇: ROS2 DDS. 파이2는 Raspberry Pi OS라 ROS2 공식 패키지가 없다 **[추정]**. **Docker 컨테이너(Jazzy 또는 Foxy)가 기본안**이고, Foxy 로봇과의 통신이 안 되면 로봇 쪽 중계로 바꾼다 (게이트 12/10). 유선↔무선 구간에서는 멀티캐스트가 불안정할 수 있어 **Discovery Server(unicast)** 를 기본안으로 한다 (`ROS_DISCOVERY_SERVER=<PI2_IP>:11811`). 양쪽 `ROS_DOMAIN_ID`, RMW를 통일한다 **[미검증]**.
 - 파이1 ↔ 파이2, 파이1 ↔ 로봇: ROS2가 아닌 연결(rosbridge, WebSocket, MQTT, RTSP 등)이 후보다. 1단계 통신 시험 결과로 정한다 **[미정]**.
 - 로봇 Wi-Fi는 절전 모드를 끄고, 로봇 IP는 DHCP 예약으로 고정한다. 공유기 AP 격리는 꺼져 있어야 한다 **[추정: 확인 필요]**.
 - 시간 동기화: 지연 측정을 위해 파이2에 chrony 등을 둔다. 인터넷이 없을 수 있으므로 기준 장치를 정해야 한다 **[미정]**.
@@ -144,8 +144,8 @@ PC     → [웹 연결 끊김] → 파이1 stella_web: 자동 모드 중단 + �
 
 | 항목 | 영향 | 확인 방법 |
 |---|---|---|
-| **파이2의 ROS2 환경** (Jazzy 직접 / Foxy Docker) | Foxy 로봇과의 통신 가능 여부 | 1단계·2단계 초반 통신 시험 (게이트 12/10) |
-| **파이1(Pi OS, ROS2 없음) ↔ 로봇·파이2 연결 방식** | 3단계 구조, 웹 서버 부하·지연 | 1단계 파이 간 통신 시험 |
+| **파이2(Pi OS)의 ROS2 환경** (Docker: Jazzy / Foxy 컨테이너) | Foxy 로봇과의 통신 가능 여부 | 1단계·2단계 초반 통신 시험 (게이트 12/10) |
+| **파이1(Ubuntu 24.04) ↔ 로봇·파이2 연결 방식** | 3단계 구조, 웹 서버 부하·지연 | 1단계 파이 간 통신 시험 |
 | 정지 신호 경로 (웹 서버 경유만 / 로봇 직통 병행) | 정지 신뢰도 | 설계 결정 (제안: 직통 병행) |
 | 2단계에서 카메라를 로봇에 다는 방법 | 영상 경로 | 12/10 전 결정 |
 | CPU 추론 성능 (5 fps, 지연 0.5초) | AI HAT 도입 여부 | 12/11 첫 측정 |

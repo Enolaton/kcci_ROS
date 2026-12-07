@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: ROS2 Runtime on Pi 2
-파이2는 로봇과 통신할 수 있는 ROS2 실행 환경을 제공 SHALL 한다. 배포판(Jazzy 직접 설치 또는 Foxy Docker)은 12/10까지 결정해 기록한다.
+파이2는 로봇과 통신할 수 있는 ROS2 실행 환경을 제공 SHALL 한다. 배포판(Docker 컨테이너: Jazzy 또는 Foxy)은 12/10까지 결정해 기록한다.
 
 #### Scenario: 로봇 토픽 탐색
 - **WHEN** 로봇에서 `stella_bringup`이 실행 중이고 파이2에서 `ros2 topic list`를 실행하면
 - **THEN** `/cmd_vel`, `/odom`, `/scan`, `/imu`, `/tf`가 목록에 나타난다
 
 #### Scenario: 배포판이 다른 구간
-- **WHEN** 파이2가 Jazzy이고 로봇이 Foxy일 때 파이2에서 `/odom`을 구독하면
-- **THEN** 값이 실제로 수신되고, 수신되지 않으면 Foxy Docker 또는 중계 방식으로 전환한다는 결정이 기록된다
+- **WHEN** 파이2 컨테이너가 Jazzy이고 로봇이 Foxy일 때 파이2에서 `/odom`을 구독하면
+- **THEN** 값이 실제로 수신되고, 수신되지 않으면 Foxy 컨테이너 또는 중계 방식으로 전환한다는 결정이 기록된다
 
 ### Requirement: Unicast Discovery Between Pi 2 and Robot
 유선·무선 구간에서 멀티캐스트에 의존하지 않고 파이2와 로봇이 서로를 찾을 수 SHALL 있다.
