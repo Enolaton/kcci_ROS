@@ -123,7 +123,7 @@ STELLA N2 이동로봇이 **복도에서 라이다·카메라로 장애물과 �
 | **12/17~12/22 (3단계)** | 파이1을 웹 서버로 전환, 로봇 ↔ 웹 서버 ↔ 판단 연결, 브라우저 화면, 사람 인식 통합·반복 시험. **12/19 이후**: 시간이 남으면 지도·SLAM·Nav2 |
 | 12/23 | 문서 정리, 마감 |
 
-OpenSpec 변경: `verify-robot-baseline`(0단계) → `add-pi-hub`(파이2 연결, 현재 이름 `add-jetson-hub`) → `add-robot-safety` → `add-corridor-autonomy`(신설) → `add-web-remote-control`. 이름·범위 변경은 후속 PR에서 한다.
+OpenSpec 변경: `verify-robot-baseline`(0단계) → `add-pi-hub`(파이2 연결, 이전 이름 `add-jetson-hub`) → `add-robot-safety` → `add-corridor-autonomy`(신설) → `add-web-remote-control`. 이름·범위는 2026-12-07에 반영했다.
 
 ## 8. 위험과 대응
 | 위험 | 가능성 | 영향 | 대응 |
