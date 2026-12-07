@@ -1,21 +1,24 @@
-# Design: 웹 원격 조종·관제
+# Design: 웹 관제
 
-API·토픽 계약은 `docs/interfaces.md`, 안전 로직은 `add-robot-safety`를 따른다.
+API·토픽 계약은 `docs/interfaces.md`, 안전 로직은 `add-robot-safety`, 판단은 `add-corridor-autonomy`를 따른다.
 
-## Topology
+## Topology (3단계)
 ```
-[Windows 브라우저] --HTTP/WS--> [Jetson: stella_web] --DDS--> [로봇: stella_safety → stella_md]
+[PC 브라우저] --HTTP--> [파이1: stella_web] <--[미정]--> [파이2: 판단]
+                              ^
+                              +--[미정]--> [로봇: stella_safety → stella_md]
 ```
+1~2단계에서 파이1은 카메라 수집을 맡고, 웹 서버 전환은 3단계(12/17~)다.
 
 ## Decisions
-1. **rosbridge를 쓰지 않는다.** `stella_web`이 필요한 API만 노출한다. 입력 검증과 속도 제한을 서버에서도 수행한다.
-2. **조종 채널은 WebSocket 20 Hz.** 연결이 끊기면 서버가 즉시 `/cmd_vel_web`에 0을 발행한다 (로봇 watchdog은 별도의 두 번째 방어선).
-3. **로봇 없이 개발한다.** `tools/mock_robot`이 `/odom`, `/scan`, `/imu`를 발행하고 `/cmd_vel_web`을 받아 로그로 남긴다.
-4. **지도는 PNG로 변환해 HTTP로 제공한다** (선택 기능, JSON 직송 회피).
-5. **관제 화면은 구간별 상태를 표시한다:** Windows↔Jetson, Jetson↔로봇, 센서(`odom`/`scan`/`imu`) 수신.
-6. **인증:** 토큰은 환경 변수에서 읽고 저장소에 넣지 않는다.
-7. **외부 접속(선택):** Tailscale ACL로 허용 기기를 제한하고 공용 인터넷에 포트를 열지 않는다.
+1. **rosbridge를 쓰지 않는다(기본안).** `stella_web`이 필요한 API만 노출한다. 입력 검증은 서버에서도 한다. 파이1이 Pi OS라 ROS2가 없어서 연결 방식은 1단계 통신 시험 결과로 정한다.
+2. **중계에 가깝게 만든다.** 웹 서버는 필요한 값(상태·정지 이유·센서 요약)만 전달해 파이1 부하와 지연을 줄인다. 3단계에서 직결(2단계) 대비 추가 지연을 측정한다.
+3. **웹이 끊겨도 로봇이 선다.** 연결이 끊기면 서버가 자동 모드를 끈다. 로봇 watchdog은 별도의 두 번째 방어선이며 경로와 무관하게 유지한다.
+4. **로봇 없이 개발한다.** `tools/mock_robot`이 `/odom`, `/scan`, `/imu`, `/auto_state`를 발행하고 시작·정지·비상정지 호출을 로그로 남긴다.
+5. **관제 화면은 구간별 상태를 표시한다:** PC↔파이1, 파이1↔파이2, 파이2↔로봇, 센서(`odom`/`scan`/`imu`/`camera`) 수신.
+6. **인증:** 토큰은 환경 변수에서 읽고 저장소에 넣지 않는다. 공용 인터넷에 노출하지 않는다.
+7. **제외:** 수동 조종, 지도 표시·목표 지정(Nav2), 외부 접속(Tailscale)은 백로그다 (`docs/plan.md` §3, §12).
 
 ## Risks
-- Jetson에서 `rclpy`가 동작하지 않을 수 있다 (Foxy 환경 문제) → `add-jetson-hub` 12/09 게이트 결과에 따라 웹 서버 위치 조정
-- 통합 시험 기간이 짧다(12/17~18) → 필수 기능만 시험
+- 로봇 데이터가 웹 서버를 경유해 지연·부하 증가, 파이1에 ROS2가 없음 → 안전 정지는 로봇 watchdog 우선, 필요한 값만 중계
+- 통합 시험 기간이 짧다(12/17~12/22) → 필수 기능만 시험, 가짜 로봇으로 병렬 개발
