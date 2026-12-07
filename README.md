@@ -20,7 +20,7 @@ STELLA N2(ROS2 Foxy, ODROID-C4)가 복도에서 장애물·사람을 감지해 �
 `robot/`(로봇), `hub/`(파이2 판단), `web/`(웹 서버·UI), `tools/`(점검·가짜 로봇), `docs/`, `openspec/`
 
 ## 작업 단위 (OpenSpec change)
-`setup-team-workflow` → `verify-robot-baseline` → `add-jetson-hub`(→ `add-pi-hub` 예정) · `add-robot-safety` → `add-corridor-autonomy`(신설 예정) → `add-web-remote-control`
+`setup-team-workflow` → `verify-robot-baseline` → `add-pi-hub` · `add-robot-safety` → `add-corridor-autonomy` → `add-web-remote-control`
 
 ## 브랜치
 `main` ← `dev` ← 개인 브랜치(`HSJ`, `JSH`, `CJW`). PR로만 병합합니다.
