@@ -8,7 +8,7 @@
 파이2의 Raspberry Pi OS는 ROS2 공식 패키지와 Foxy를 직접 지원하지 않을 가능성이 높다 **[추정]**.
 
 ## What Changes
-- 파이2의 ROS2 환경 확정: **Docker 컨테이너(Jazzy 기본안 [추정], 필요 시 Foxy)** (게이트 12/10)
+- 파이2의 ROS2 환경 확정: **Pi OS 직접 설치 시험(Jazzy, 비공식 [추정])**, 안 되면 중계 등 (게이트 12/10)
 - 파이2 ↔ 로봇 DDS 연결 (Discovery Server, `ROS_DOMAIN_ID`, 인터페이스 제한, 시간 동기화), 배포판이 다를 때(Jazzy ↔ Foxy) 토픽이 실제로 오가는지 확인
 - 1단계 통신 시험: 파이1(카메라) → 파이2 영상·가공 값 전송 방식 비교와 선택 (지연·손실·CPU 기록)
 - 기준선(`verify-robot-baseline`)의 토픽 수신을 파이2에서 재현
