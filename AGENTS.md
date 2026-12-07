@@ -6,7 +6,7 @@
 
 ## 1. 프로젝트와 사람
 
-- 프로젝트: STELLA N2 로봇의 복도 자율 주행. 구성은 PC ↔ 파이1(카메라·웹) ↔ 파이2(판단) ↔ 로봇. 목표와 범위는 [docs/plan.md](docs/plan.md), 구성도는 [docs/architecture.md](docs/architecture.md), 일정은 [docs/schedule.md](docs/schedule.md), 작업 목록은 `openspec/changes/*/tasks.md`.
+- 프로젝트: STELLA N2 로봇의 복도 자율 주행. 구성은 로봇 ↔ 파이1(웹 서버·관제) ↔ 파이2(판단), PC(브라우저)는 파이1에 접속(1단계는 카메라→파이1→파이2, 로봇 없음). 목표와 범위는 [docs/plan.md](docs/plan.md), 구성도는 [docs/architecture.md](docs/architecture.md), 일정은 [docs/schedule.md](docs/schedule.md), 작업 목록은 `openspec/changes/*/tasks.md`.
 - 팀원과 GitHub ID: **CJW = `Enolaton`**, **HSJ = `GGomak1`**, **JSH = `ning00120-pixel`**.
 - 에이전트는 **자기를 쓰는 사람의 일**을 한다. 다른 사람의 담당 작업은 그 사람이 시키지 않으면 하지 않는다. 담당은 각 `tasks.md`의 `담당:`과 [docs/team.md](docs/team.md)에 있다.
 
