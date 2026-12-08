@@ -7,6 +7,7 @@
 
 ## Decisions
 1. **파이2 실행 환경:** Python venv에 OpenCV, WebSocket 클라이언트(예: `roslibpy` 또는 `websockets`), 필요한 라이브러리를 설치한다. 컨테이너를 쓰지 않는다.
+   - **Python 버전 (2026-12-08 결정):** 3.11 이상. 파이1(Ubuntu 24.04, 기본 3.12)과 파이2(Raspberry Pi OS, Bookworm이면 3.11)의 시스템 Python을 그대로 쓰고 별도 설치(pyenv 등)는 하지 않는다. 기본 버전이 다르므로 두 장치에서 모두 도는 3.11 문법만 쓴다. 의존성은 루트 `requirements.txt`로 두 파이에 같은 버전을 설치한다. 로봇(Foxy, Python 3.8)은 rosbridge만 실행하고 이 프로젝트의 Python 코드를 돌리지 않으므로 해당 없다. 파이2의 OS 버전과 라이브러리 설치는 **[추정, 확인 필요]**.
 2. **파이2 ↔ 로봇 연결 선택지**
    | 방식 | 장점 | 단점 |
    |---|---|---|
