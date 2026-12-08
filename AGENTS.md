@@ -70,6 +70,7 @@ main      ← 완성본만 (dev에서 PR로만)
 
 - 작업은 `openspec/changes/*/tasks.md`에 `ID 제목 | 담당 | 기한 | 예상 | 선행 | 완료 기준`으로 적혀 있다. 기한·선행·완료 기준을 읽고 시작한다.
 - 완료 표시(`[x]`)는 **증거가 있을 때만** 한다(병합된 PR, 실측 기록, 통과한 시험).
+- **한 일은 각자 기록한다.** 코드가 아닌 작업(장비 연결, 설치, 실측 등)도 자기 담당 작업 줄에 `진행(날짜): …` 한 줄을 적고, 자기 브랜치에서 `dev`로 PR을 올린다. 일일보고는 `dev`에 병합된 내용만 읽으므로 기록이 없으면 보고에 나오지 않는다. 시작 전에 `git merge origin/dev`로 최신화하고, 다른 사람의 담당 줄은 고치지 않는다(충돌 방지). IP·MAC·이메일·사진 같은 공개하면 안 되는 값은 적지 않는다.
 - OpenSpec 문서를 바꿨으면 `openspec validate --all --strict`를 실행하고 통과를 확인한다.
 - 일정·담당·범위를 바꿀 때는 [docs/plan.md](docs/plan.md), [docs/schedule.md](docs/schedule.md), `tasks.md`가 서로 어긋나지 않게 함께 고친다.
 
@@ -86,6 +87,6 @@ git status -sb                         # 현재 브랜치와 변경 확인
 git checkout <내 브랜치>               # 내 브랜치로 이동
 git merge origin/dev                   # dev 최신 반영
 git push origin <내 브랜치>            # 내 브랜치 푸시
-gh pr list --repo Enolaton/kcci_ROS    # 열린 PR 목록
-gh pr view <번호> --repo Enolaton/kcci_ROS --json state,reviewDecision,mergeStateStatus,reviews
+gh pr list --repo kcci-1208/kcci_ROS    # 열린 PR 목록
+gh pr view <번호> --repo kcci-1208/kcci_ROS --json state,reviewDecision,mergeStateStatus,reviews
 ```
