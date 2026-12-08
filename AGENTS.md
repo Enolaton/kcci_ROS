@@ -86,6 +86,6 @@ git status -sb                         # 현재 브랜치와 변경 확인
 git checkout <내 브랜치>               # 내 브랜치로 이동
 git merge origin/dev                   # dev 최신 반영
 git push origin <내 브랜치>            # 내 브랜치 푸시
-gh pr list --repo Enolaton/kcci_ROS    # 열린 PR 목록
-gh pr view <번호> --repo Enolaton/kcci_ROS --json state,reviewDecision,mergeStateStatus,reviews
+gh pr list --repo kcci-1208/kcci_ROS    # 열린 PR 목록
+gh pr view <번호> --repo kcci-1208/kcci_ROS --json state,reviewDecision,mergeStateStatus,reviews
 ```

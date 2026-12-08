@@ -120,7 +120,7 @@ main                 ← 완성본만 (dev에서 PR로만)
 
 ### GitHub 앱(`pr-알림`) 확인 방법 `(사람)`
 - `pr-알림` 채널에서 `/github subscribe list`를 입력해 구독 목록이 나오는지 확인한다.
-- 구독이 없으면 `/github subscribe Enolaton/kcci_ROS pulls reviews`를 다시 입력한다. 처음이면 GitHub 계정 연결(Connect)을 먼저 요구한다.
+- 구독이 없으면 `/github subscribe kcci-1208/kcci_ROS pulls reviews`를 다시 입력한다. 처음이면 GitHub 계정 연결(Connect)을 먼저 요구한다.
 - PR을 하나 열거나 댓글을 달았을 때 채널에 GitHub 봇 메시지가 오면 정상이다.
 
 ## 5. 보고 구조 (프로젝트 보고와 개인 보고 분리)
