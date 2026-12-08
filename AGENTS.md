@@ -61,6 +61,7 @@ main      ← 완성본만 (dev에서 PR로만)
 
 - 올리면 안 되는 것: **사람이 찍힌 영상·이미지, `rosbag2_*`, 모델 파일(`*.onnx`, `*.tflite` 등), 토큰·비밀번호·키, `.env`**. 공개 저장소라 누구나 볼 수 있다. `.gitignore`를 확인한다.
 - 이메일 주소, 내부 IP, 웹훅 URL, 개인 정보를 문서·커밋·PR에 쓰지 않는다.
+- **커밋 작성자 이메일도 개인 주소를 쓰지 않는다.** 각자 GitHub의 noreply 주소(Settings → Emails에서 확인)로 커밋한다: `git config user.email "<GitHub noreply 주소>"`. GitHub에서 "Keep my email addresses private"와 "Block command line pushes that expose my email"을 켜 둔다. 이미 푸시된 커밋의 주소는 이력을 고쳐 쓰지 않고 그대로 둔다. noreply 주소 자체도 문서에 적지 않는다.
 - 사람이 시키지 않았는데 푸시, PR 생성, 병합, 브랜치 삭제를 하지 않는다. 병합은 승인이 달린 것을 확인한 뒤에만 한다.
 - 보호 규칙을 우회하지 않는다(다른 사람 명의로 승인, 규칙 해제, 관리자 권한으로 병합 등). 막히면 사람에게 알린다.
 - 로봇이 움직이는 코드(`robot/` 등)는 **바퀴를 띄운 상태의 시험 결과**가 PR에 있어야 한다. 시험하지 못했으면 병합하지 않는다.
