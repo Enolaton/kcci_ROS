@@ -34,8 +34,8 @@
 - **THEN** 서버가 로봇에 0 속도를 보내고 자동 모드를 끈다
 
 #### Scenario: 영상 요청
-- **WHEN** 판단이 `frame_req on:true`를 보낸 동안
-- **THEN** 서버가 로봇 영상을 JPEG `frame`으로 판단에 전달하고, `on:false`가 오면 전달을 멈춘다
+- **WHEN** 판단이 `frame_req on:true`를 보내면
+- **THEN** 서버가 보관 중인 최신 로봇 영상 1장을 프레임 ID·촬영 시각 머리말과 함께 JPEG `frame`으로 판단에 보내고, 다음 요청이 오기 전에는 더 보내지 않는다 (서버는 프레임을 쌓지 않는다)
 
 ### Requirement: Reconnection After Link Loss
 서버와 판단은 연결이 끊긴 뒤 자동으로 다시 연결 SHALL 하고, 서버는 구간별 연결 상태를 알린다.
