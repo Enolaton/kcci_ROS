@@ -1,26 +1,55 @@
-"""stella_web: 서버(파이1) 웹 API (규약 C). web 2.1 골격.
+"""stella_web: 서버(파이1) 웹 API (규약 C).
 
-지금은 `GET /api/status`만 있다. 로봇 값은 RobotLink(규약 A)에서 읽고,
-판단(규약 B)·카메라는 아직 연결하지 않아 비어 있는 값으로 보낸다.
-토큰 인증(2.2), `POST /api/auto`(2.3), `POST /api/estop`(2.5)은 다음 작업이다.
+- web 2.1 `GET /api/status`: 로봇 값은 RobotLink(규약 A)에서 읽고, 판단(규약 B)·카메라는
+  아직 연결하지 않아 비어 있는 값으로 보낸다.
+- web 2.2 토큰 인증: `/api/` 요청은 `Authorization: Bearer <토큰>`이 맞아야 하고, 아니면 `401`.
+  토큰은 환경 변수 `STELLA_WEB_TOKEN` [제안]에서만 읽는다.
+`POST /api/auto`(2.3), `POST /api/estop`(2.5)은 다음 작업이다.
 
 실행 (저장소 루트에서, 가짜 로봇을 먼저 띄운 뒤):
-    python web/api/stella_web.py --robot-url ws://127.0.0.1:9090
+    STELLA_WEB_TOKEN=<토큰> python web/api/stella_web.py --robot-url ws://127.0.0.1:9090
 """
 from __future__ import annotations
 
 import argparse
-import asyncio
+import hmac
 import logging
+import os
 import sys
 from pathlib import Path
+from typing import Optional
 
 from aiohttp import web
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from robot_link import RobotLink  # noqa: E402
 
+log = logging.getLogger("stella_web")
+
 LINK_KEY = web.AppKey("robot_link", RobotLink)
+TOKEN_ENV = "STELLA_WEB_TOKEN"  # [제안] 환경 변수 이름
+
+
+def error(status: int, reason: str) -> web.Response:
+    """[제안] 오류 응답 본문 {"error": "<짧은 이유>"}"""
+    return web.json_response({"error": reason}, status=status)
+
+
+def auth_middleware(token: str):
+    """규약 C-1: `/api/` 요청에 `Authorization: Bearer <토큰>` 확인. 없거나 틀리면 401.
+
+    [미정] 화면 파일(HTML)은 브라우저가 처음 열 때 헤더를 붙일 수 없어 `/api/`에만 적용한다 (web 1.3에서 정함).
+    """
+    expected = token.encode()
+
+    @web.middleware
+    async def mw(request: web.Request, handler):
+        if request.path.startswith("/api/"):
+            scheme, _, given = request.headers.get("Authorization", "").partition(" ")
+            if scheme != "Bearer" or not hmac.compare_digest(given.strip().encode(), expected):
+                return error(401, "unauthorized")
+        return await handler(request)
+    return mw
 
 
 def build_status(link: RobotLink) -> dict:
@@ -50,8 +79,9 @@ async def get_status(request: web.Request) -> web.Response:
     return web.json_response(build_status(request.app[LINK_KEY]))
 
 
-def create_app(link: RobotLink) -> web.Application:
-    app = web.Application()
+def create_app(link: RobotLink, token: Optional[str]) -> web.Application:
+    """token이 None이면 인증 없이 연다 (시험·로컬 확인용 `--no-auth`)."""
+    app = web.Application(middlewares=[auth_middleware(token)] if token else [])
     app[LINK_KEY] = link
     app.router.add_get("/api/status", get_status)
 
@@ -73,10 +103,19 @@ def main() -> None:
                     help="[미정] 로봇 rosbridge 주소 (기본: 가짜 로봇)")
     ap.add_argument("--stale", type=float, default=1.0,
                     help="[제안] 로봇 값이 이 시간(초) 동안 안 오면 lost")
+    ap.add_argument("--no-auth", action="store_true",
+                    help="[제안] 토큰 인증 끄기. 이 컴퓨터에서 시험할 때만 쓴다")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    token = os.environ.get(TOKEN_ENV, "").strip() or None
+    if args.no_auth:
+        log.warning("토큰 인증 꺼짐 (--no-auth). 다른 기기에서 접속할 수 있는 곳에서는 쓰지 말 것")
+        token = None
+    elif token is None:
+        # [제안] 인증 없이 열리는 사고를 막기 위해 토큰이 없으면 시작하지 않는다
+        sys.exit(f"환경 변수 {TOKEN_ENV}이(가) 없습니다. 토큰을 설정하거나 시험용이면 --no-auth를 쓰세요.")
     link = RobotLink(url=args.robot_url, stale_s=args.stale)
-    web.run_app(create_app(link), host=args.host, port=args.port)
+    web.run_app(create_app(link, token), host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

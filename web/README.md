@@ -12,7 +12,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `stella_web.py` | 웹 API (규약 C). 지금은 `GET /api/status`만 있음 |
+| `stella_web.py` | 웹 API (규약 C). `GET /api/status`, `/api/` 토큰 인증 |
 | `robot_link.py` | 로봇 rosbridge 접속 (규약 A). `/scan`·`/odom`·`/safety_state` 최신 값 보관, 1초마다 재접속. 중계기(pi-hub 4.7)도 쓸 예정 |
 | `test_stella_web.py` | 가짜 로봇을 띄워 `GET /api/status` 확인 |
 
@@ -22,10 +22,17 @@
 
 ```
 python tools/mock_robot/mock_robot.py --quiet
+export STELLA_WEB_TOKEN=<토큰>          # Windows: $env:STELLA_WEB_TOKEN="<토큰>"
 python web/api/stella_web.py --robot-url ws://127.0.0.1:9090
+curl -H "Authorization: Bearer <토큰>" http://127.0.0.1:8080/api/status
 ```
 
-브라우저에서 `http://127.0.0.1:8080/api/status`를 열면 규약 C 형식의 JSON이 나옵니다.
+규약 C 형식의 JSON이 나옵니다. 토큰이 없거나 틀리면 `401 {"error":"unauthorized"}`입니다.
+
+토큰 (web 2.2)
+- 환경 변수 `STELLA_WEB_TOKEN` `[제안]`에서만 읽습니다. 저장소·로그·응답에 쓰지 않습니다. 토큰 값은 팀 밖에 공유하지 않습니다.
+- 환경 변수가 없으면 서버가 시작하지 않습니다 `[제안]`. 이 컴퓨터에서만 시험할 때는 `--no-auth`로 끌 수 있습니다.
+- `/api/`로 시작하는 요청에만 적용합니다. 화면 파일(HTML)은 브라우저가 처음 열 때 헤더를 붙일 수 없어 web 1.3에서 정합니다 `[미정]`.
 
 | 옵션 | 기본 | 비고 |
 |---|---|---|
@@ -33,6 +40,7 @@ python web/api/stella_web.py --robot-url ws://127.0.0.1:9090
 | `--port` | `8080` | `[제안]` |
 | `--robot-url` | `ws://127.0.0.1:9090` | `[미정]` 로봇 rosbridge 주소 (규약 A) |
 | `--stale` | `1.0` | `[제안]` 로봇 값이 이 시간(초) 동안 안 오면 `lost` |
+| `--no-auth` | 꺼짐 | `[제안]` 토큰 인증 끄기 (시험용) |
 
 시험: `python -m unittest discover -s web/api -v`
 
@@ -40,7 +48,7 @@ Windows에서 `pip install -r requirements.txt`가 cp949 오류를 내면 `$env:
 
 ### 아직 없는 것
 
-- 토큰 인증(web 2.2), `POST /api/auto`(2.3), `POST /api/estop`(2.5)
+- `POST /api/auto`(2.3), `POST /api/estop`(2.5)
 - `auto`(판단 상태)와 `links.pi1_pi2`: 판단 연결(pi-hub 4.7) 이후. 지금은 `enabled:false`, `none`
 - `sensors.camera`: 영상(pi-hub 4.8·4.9) 이후. 지금은 `none`
 - `links.pc_pi1`: 요청이 들어오면 `ok`로 보냄. 브라우저 끊김 판정은 2.3

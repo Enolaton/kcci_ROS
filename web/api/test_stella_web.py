@@ -21,6 +21,8 @@ from robot_link import RobotLink  # noqa: E402
 from stella_web import create_app  # noqa: E402
 
 STALE = 0.3
+TOKEN = "test-token"  # 시험용 값
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
 class StatusTest(unittest.IsolatedAsyncioTestCase):
@@ -51,11 +53,11 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
 
     async def open_web(self, url: str):
         link = RobotLink(url=url, retry_s=0.1, stale_s=STALE)
-        self.client = TestClient(TestServer(create_app(link)))
+        self.client = TestClient(TestServer(create_app(link, TOKEN)))
         await self.client.start_server()
 
     async def status(self) -> dict:
-        r = await self.client.get("/api/status")
+        r = await self.client.get("/api/status", headers=AUTH)
         self.assertEqual(r.status, 200)
         return await r.json()
 
@@ -103,8 +105,32 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_unknown_path_404(self):
         await self.open_web(f"ws://127.0.0.1:{self.port}")
-        r = await self.client.get("/api/nothing")
+        r = await self.client.get("/api/nothing", headers=AUTH)
         self.assertEqual(r.status, 404)
+
+    # ---- web 2.2 토큰 인증 ----
+    async def test_auth_rejects_missing_or_wrong_token(self):
+        await self.open_web(f"ws://127.0.0.1:{self.port}")
+        for headers in ({}, {"Authorization": "Bearer wrong"}, {"Authorization": TOKEN},
+                        {"Authorization": f"Basic {TOKEN}"}, {"Authorization": "Bearer "}):
+            r = await self.client.get("/api/status", headers=headers)
+            self.assertEqual(r.status, 401, headers)
+            self.assertEqual(await r.json(), {"error": "unauthorized"})
+        # 없는 경로도 토큰 확인이 먼저 (경로 존재 여부를 알려 주지 않음)
+        r = await self.client.get("/api/nothing")
+        self.assertEqual(r.status, 401)
+
+    async def test_auth_accepts_right_token(self):
+        await self.open_web(f"ws://127.0.0.1:{self.port}")
+        r = await self.client.get("/api/status", headers=AUTH)
+        self.assertEqual(r.status, 200)
+
+    async def test_no_auth_mode(self):
+        link = RobotLink(url=f"ws://127.0.0.1:{self.port}", retry_s=0.1, stale_s=STALE)
+        self.client = TestClient(TestServer(create_app(link, None)))
+        await self.client.start_server()
+        r = await self.client.get("/api/status")
+        self.assertEqual(r.status, 200)
 
 
 class OdomConvertTest(unittest.TestCase):
