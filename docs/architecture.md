@@ -131,7 +131,7 @@ PC     → [브라우저 끊김] → 서버 stella_web: 자동 모드 끔 (판�
 | `/scan`, `/odom`, `/safety_state` | 로봇 → 서버 | A | `/scan`·`/odom`은 10 Hz로 줄여 구독 **[초안]** |
 | `/cmd_vel_auto`, `/estop` | 서버 → 로봇 | A | 명령은 10 Hz, 정지 중에도 0 |
 | 로봇 영상 | 로봇 → 서버 | A | 방식 **[미정]** |
-| `sensor`, `enable`, `frame` | 서버 → 판단 | B | `frame`은 판단이 요청한 동안만 |
+| `sensor`, `enable`, `frame` | 서버 → 판단 | B | `frame`은 판단이 요청할 때마다 최신 1장 (v0.2) |
 | `cmd`, `state`, `frame_req` | 판단 → 서버 | B | `cmd`·`state`는 0.1초마다 |
 | `GET /api/status`, `POST /api/auto`, `POST /api/estop` | PC ↔ 서버 | C | 자세한 형식은 [interfaces.md](interfaces.md) |
 

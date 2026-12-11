@@ -17,7 +17,7 @@ flowchart LR
 | 규약 | 구간 | 방식 | 승인 | 버전 |
 |---|---|---|---|---|
 | A | 로봇 ↔ 서버(파이1) | rosbridge v2 (WebSocket, JSON). 영상은 별도 채널 `[결정 필요]` | 로봇 담당 + 서버 담당 | v0.1 초안 |
-| B | 서버(파이1) ↔ 판단(파이2) | WebSocket, JSON 텍스트 (영상 `frame`만 바이너리) | 서버 담당 + 판단 담당 | v0.1 초안 |
+| B | 서버(파이1) ↔ 판단(파이2) | WebSocket, JSON 텍스트 (영상 `frame`만 바이너리) | 서버 담당 + 판단 담당 | v0.2 초안 (영상 부분 HSJ·JSH 합의 12/11) |
 | C | PC(브라우저) ↔ 서버(파이1) | HTTP + JSON, 토큰 인증 | 서버 담당 (+ 화면 사용자) | v0.1 초안 |
 
 판단(파이2)은 로봇과 직접 통신하지 않는다. 브라우저에는 rosbridge를 노출하지 않는다. 비상정지는 규약 B를 거치지 않고 서버가 로봇에 바로 보낸다(규약 A `/estop`).
@@ -51,7 +51,7 @@ flowchart LR
 
 이상 상황, 시간 기준, 성능 목표, 대안의 세부: [contracts-draft.md 규약 A](contracts-draft.md#규약-a-로봇--서버파이1-v01-초안)
 
-## 3. 규약 B: 서버(파이1) ↔ 판단(파이2) `v0.1 초안`
+## 3. 규약 B: 서버(파이1) ↔ 판단(파이2) `v0.2 초안`
 
 서버가 기다리고 판단이 접속한다. 모든 메시지에 `type`, `seq`, `t`(보낸 시각, 초)를 넣고, 접속 직후 양쪽이 `hello`로 버전을 확인한다.
 
@@ -59,16 +59,17 @@ flowchart LR
 |---|---|---|---|
 | `sensor` | 서버 → 판단 | 0.1초마다 | `scan`(줄일지 `[결정 필요]`), `odom`, `safety`(규약 A `mode`), `robot_ok` |
 | `enable` | 서버 → 판단 | 시작·정지를 누를 때 + 접속 직후 1회 | `on: true/false` |
-| `frame` | 서버 → 판단 | 판단이 `frame_req`를 보낸 동안만 | JPEG 1장 (바이너리) |
+| `frame` | 서버 → 판단 | `frame_req on:true` 1번에 1장 (요청-응답) | 바이너리: 머리말 12바이트(프레임 ID 4 + 촬영 시각 8) + JPEG 1장 |
 | `cmd` | 판단 → 서버 | 0.1초마다, 정지 중에도 0 | `v`, `w` (`v` 상한 `[결정 필요: 0.15 m/s 제안]`, 후진 없음) |
 | `state` | 판단 → 서버 | 0.1초마다 | `state`, `reason`, `front_m`, `left_m`, `right_m`, `person` |
-| `frame_req` | 판단 → 서버 | 라이다가 `[결정 필요: 1.0 m]` 안에서 장애물을 볼 때 | `on: true/false` |
+| `frame_req` | 판단 → 서버 | 라이다가 `[결정 필요: 1.0 m]` 안에서 장애물을 볼 때. 앞 프레임 처리를 마치면 다시 보냄 | `on: true`(최신 1장 요청) / `false`(그만) |
 | `hello` | 양쪽 | 접속 직후 1회 | `role`, `version` |
 
 - `state`: `IDLE` / `FORWARD` / `STOP` / `TURN`
 - `reason`: `none` / `obstacle_front` / `person` / `no_free_space` / `turn_timeout` / `link_lost` / `robot_lost` / `disabled`
 - `person`: `true` / `false` / `null`(모름)
 - 정지·회전 기준값(`stop_dist`, `clear_dist`, `free_min`, 회전 속도)은 판단 내부 설정이며 규약에 넣지 않는다.
+- 영상(v0.2): 서버는 프레임을 쌓지 않고 **최신 1장만** 보관했다가 요청이 오면 보낸다. 보낸 프레임에 대한 다음 요청이 오기 전에는 더 보내지 않는다. 판단은 촬영 후 **0.5초**가 지난 프레임의 결과를 `person: null`(모름)로 처리한다. 촬영 시각은 로봇 카메라(로봇 시계) 기준이라 시간 동기화(pi-hub 3.3, baseline 0.5)가 전제다. 근거: 12/10 파이 영상 시험(요청-응답 검출 지연 P95 278 ms, 순차 방식 1,738 ms).
 
 메시지 예시, 이상 상황, 시간 규칙, 성능 목표의 세부: [contracts-draft.md 규약 B](contracts-draft.md#규약-b-서버파이1--판단파이2-v01-초안)
 
