@@ -1,0 +1,40 @@
+name: pr-notify
+
+# dev 대상 PR이 열리거나 다시 열리거나 초안에서 준비 완료가 되면 Slack #pr요청에 알린다.
+# 승인·병합 알림은 이 파일이 아니라 #pr알림의 기존 예약 작업이 맡는다.
+# 토큰은 저장소 Secrets의 SLACK_BOT_TOKEN에만 있다. 값을 출력하지 않는다.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [dev]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Slack #pr요청에 리뷰 요청 알림
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          CHANNEL_ID: C0CP896LM9S
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Slack 특수문자 이스케이프 (제목에 <!channel> 같은 멘션이 들어가도 동작하지 않게)
+          title="$(printf '%s' "$PR_TITLE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+          text=":eyes: 리뷰 요청: PR #${PR_NUMBER} ${title} (작성: ${PR_AUTHOR}) <${PR_URL}|PR 열기>"
+          payload="$(jq -n --arg ch "$CHANNEL_ID" --arg text "$text" '{channel:$ch, text:$text}')"
+          response="$(curl -sS https://slack.com/api/chat.postMessage \
+            -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
+            -H "Content-type: application/json; charset=utf-8" \
+            --data "$payload")"
+          if [ "$(echo "$response" | jq -r '.ok')" != "true" ]; then
+            echo "Slack 오류: $(echo "$response" | jq -r '.error')"
+            exit 1
+          fi
