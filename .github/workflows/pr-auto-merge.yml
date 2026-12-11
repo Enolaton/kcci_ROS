@@ -48,7 +48,10 @@ jobs:
               echo "이미 닫혔거나 병합됨. 아무것도 하지 않음"
               break
             fi
-            if [ "$decision" = "APPROVED" ] && [ "$status" = "CLEAN" ]; then
+            # UNSTABLE: 필수가 아닌 확인이 진행 중이거나 실패한 상태. 이 워크플로 자신(merge)도 진행 중인 확인이라
+            # 승인 직후에는 항상 UNSTABLE이므로 CLEAN만 기다리면 영원히 병합하지 못한다.
+            # 필수 조건(승인 1명, 리뷰 댓글 해결 등)은 병합 API가 브랜치 보호 규칙으로 다시 검사한다.
+            if [ "$decision" = "APPROVED" ] && { [ "$status" = "CLEAN" ] || [ "$status" = "UNSTABLE" ] || [ "$status" = "HAS_HOOKS" ]; }; then
               # 승인 이후에 푸시된 커밋은 병합하지 않도록 승인된 커밋을 지정한다.
               gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"
               merged=true
