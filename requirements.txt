@@ -7,3 +7,4 @@ numpy>=1.26
 opencv-python-headless>=4.9   # 영상 처리 (화면 출력 없는 서버용)
 websockets>=12.0              # 파이 간 통신 후보 1, rosbridge 접속
 pyzmq>=25.0                   # 파이 간 통신 후보 2 (ZeroMQ)
+aiohttp>=3.9                  # [제안] 서버(파이1) 웹 API stella_web (web 2.1). 판단(파이2)은 쓰지 않음
