@@ -27,9 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           # Slack 특수문자 이스케이프 (제목에 <!channel> 같은 멘션이 들어가도 동작하지 않게)
-          title="${PR_TITLE//&/&amp;}"
-          title="${title//</&lt;}"
-          title="${title//>/&gt;}"
+          title="$(printf '%s' "$PR_TITLE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
           text=":eyes: 리뷰 요청: PR #${PR_NUMBER} ${title} (작성: ${PR_AUTHOR}) <${PR_URL}|PR 열기>"
           payload="$(jq -n --arg ch "$CHANNEL_ID" --arg text "$text" '{channel:$ch, text:$text}')"
           response="$(curl -sS https://slack.com/api/chat.postMessage \
