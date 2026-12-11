@@ -1,0 +1,97 @@
+name: pr-auto-merge
+
+# 작성자를 제외한 팀원 1명이 Approve하면 dev 대상 개인 브랜치 PR을 Squash로 자동 병합한다.
+# - 승인 조건(작성자 제외 1명, 리뷰 댓글 해결 등)은 브랜치 보호 규칙이 판단한다. 이 파일은 reviewDecision과 병합 가능 상태만 다시 확인한다.
+# - main 대상 PR, 개인 브랜치(CJW·HSJ·JSH)가 아닌 PR, 포크 PR, 초안 PR은 건드리지 않는다.
+# - 브랜치는 삭제하지 않는다.
+# - GITHUB_TOKEN으로 병합하면 다른 워크플로가 시작되지 않으므로, 병합 공지는 이 파일이 직접 올린다.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pr-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.review.state == 'approved' &&
+      github.event.pull_request.base.ref == 'dev' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["CJW","HSJ","JSH"]'), github.event.pull_request.head.ref)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 승인·병합 가능 확인 후 Squash 병합
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          merged=false
+          for i in 1 2 3 4 5 6; do
+            info="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json state,reviewDecision,mergeStateStatus)"
+            state="$(echo "$info" | jq -r '.state')"
+            decision="$(echo "$info" | jq -r '.reviewDecision')"
+            status="$(echo "$info" | jq -r '.mergeStateStatus')"
+            echo "시도 ${i}: state=${state} reviewDecision=${decision} mergeStateStatus=${status}"
+            if [ "$state" != "OPEN" ]; then
+              echo "이미 닫혔거나 병합됨. 아무것도 하지 않음"
+              break
+            fi
+            if [ "$decision" = "APPROVED" ] && [ "$status" = "CLEAN" ]; then
+              # 승인 이후에 푸시된 커밋은 병합하지 않도록 승인된 커밋을 지정한다.
+              gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"
+              merged=true
+              break
+            fi
+            sleep 10
+          done
+          if [ "$merged" != "true" ]; then
+            echo "자동 병합하지 않음 (승인 부족, 뒤처짐(BEHIND)·충돌(DIRTY), 필수 확인 대기 등). 사람이 확인해야 함"
+          fi
+          echo "merged=${merged}" >> "$GITHUB_OUTPUT"
+
+      - name: Slack #pr알림에 승인·병합 완료 알림
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL_ID: C0CNLEDE8LE
+          REPO: ${{ github.repository }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          approvers=""
+          for login in $(gh api "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+              --jq '[.[] | select(.state=="APPROVED") | .user.login] | unique | .[]'); do
+            case "$login" in
+              Enolaton) name="재웅" ;;
+              ning00120-pixel) name="성헌" ;;
+              GGomak1) name="성재" ;;
+              *) name="$login" ;;
+            esac
+            approvers="${approvers:+${approvers}, }${name}"
+          done
+          approvers="${approvers:-확인 불가}"
+          title="$(printf '%s' "$PR_TITLE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+          text=":white_check_mark: PR #${PR_NUMBER} 승인·병합 완료: ${title} (승인: ${approvers})"
+          payload="$(jq -n --arg ch "$CHANNEL_ID" --arg text "$text" '{channel:$ch, text:$text}')"
+          response="$(curl -sS https://slack.com/api/chat.postMessage \
+            -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
+            -H "Content-type: application/json; charset=utf-8" \
+            --data "$payload")"
+          if [ "$(echo "$response" | jq -r '.ok')" != "true" ]; then
+            echo "Slack 오류: $(echo "$response" | jq -r '.error')"
+            exit 1
+          fi

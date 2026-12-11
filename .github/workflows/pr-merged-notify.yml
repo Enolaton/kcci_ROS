@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   notify:
-    if: github.event.pull_request.merged == true
+    # pr-auto-merge가 병합한 PR은 그 워크플로가 직접 공지하므로 중복을 막는다.
+    if: github.event.pull_request.merged == true && github.event.pull_request.merged_by.login != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
