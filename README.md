@@ -2,12 +2,14 @@
 
 # kcci_ROS
 
-STELLA N2(ROS2 Foxy, ODROID-C4)가 복도에서 장애물·사람을 감지해 정지하고 방향을 바꿔 돌아가는 자율 주행 시연을 만드는 프로젝트입니다.
+STELLA N2(ODROID-C4, Ubuntu 22.04)가 복도에서 장애물·사람을 감지해 정지하고 방향을 바꿔 돌아가는 자율 주행 시연을 만드는 프로젝트입니다.
 구성: **이동로봇(ODROID) ↔ 라즈베리파이 1번(웹 서버·관제) ↔ 라즈베리파이 2번(판단)**, PC(브라우저)는 파이1에 접속. 기간: 2026-12-07 ~ 12-23.
 
 ## 문서
 | 문서 | 내용 |
 |---|---|
+| [docs/project-brief.md](docs/project-brief.md) | 기획서(2026-12-10): 목표, 범위, 장치 구조, 일정, 협업 규칙 |
+| [docs/contracts-draft.md](docs/contracts-draft.md) | 통신 규약 A·B·C 초안과 작업 분류표 (제안, 합의 전) |
 | [docs/plan.md](docs/plan.md) | 계획서: 범위, 성공 기준, 체크리스트, 위험, 검증 계획 |
 | [docs/roadmap.md](docs/roadmap.md) | 일정: 마일스톤, 주간 계획, 의사결정 시점 |
 | [docs/architecture.md](docs/architecture.md) | 시스템 구성 (현재 → 목표 4개 장치), 네트워크, 안전 계층 |
@@ -26,4 +28,4 @@ STELLA N2(ROS2 Foxy, ODROID-C4)가 복도에서 장애물·사람을 감지해 �
 `main` ← `dev` ← 개인 브랜치(`HSJ`, `JSH`, `CJW`). PR로만 병합합니다.
 
 ## 상태
-1단계(파이 간 통신 시험)를 시작했습니다. 진행률은 `openspec list`로 확인합니다.
+2단계(12/10~)에 들어갔습니다. 로봇은 Ubuntu 22.04로 다시 설치했고 rosbridge 연결 시험을 진행 중입니다. 진행률은 `openspec list`로 확인합니다.
