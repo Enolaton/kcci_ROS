@@ -6,9 +6,11 @@
 
 ## 1. 프로젝트와 사람
 
-- 프로젝트: STELLA N2 로봇의 복도 자율 주행. 구성은 로봇 ↔ 파이1(웹 서버·관제) ↔ 파이2(판단), PC(브라우저)는 파이1에 접속(1단계는 카메라→파이1→파이2, 로봇 없음). 목표와 범위는 [docs/plan.md](docs/plan.md), 구성도는 [docs/architecture.md](docs/architecture.md), 일정은 [docs/schedule.md](docs/schedule.md), 작업 목록은 `openspec/changes/*/tasks.md`.
+- 프로젝트: STELLA N2 로봇의 복도 자율 주행. 구성은 로봇 ↔ 서버(파이1: 웹·중계) ↔ 판단(파이2), PC(브라우저)는 서버에 접속. **판단은 로봇과 직접 연결하지 않고 모든 값과 명령이 서버를 거친다**(장치 4개, 규약 A·B·C). 기획서는 [docs/project-brief.md](docs/project-brief.md), 목표와 범위는 [docs/plan.md](docs/plan.md), 구성도는 [docs/architecture.md](docs/architecture.md), 규약은 [docs/interfaces.md](docs/interfaces.md), 일정은 [docs/schedule.md](docs/schedule.md), 작업 목록은 `openspec/changes/*/tasks.md`.
 - 팀원과 GitHub ID: **CJW = `Enolaton`**, **HSJ = `GGomak1`**, **JSH = `ning00120-pixel`**.
 - 에이전트는 **자기를 쓰는 사람의 일**을 한다. 다른 사람의 담당 작업은 그 사람이 시키지 않으면 하지 않는다. 담당은 각 `tasks.md`의 `담당:`과 [docs/team.md](docs/team.md)에 있다.
+- 작업은 **영역**(로봇 / 서버 / 판단 / 공통) 단위로 나뉜다. `tasks.md`의 작업 제목 앞 `[로봇]`·`[서버]`·`[판단]`·`[공통]`이 영역이다. 자기 사람의 영역만 작업한다.
+- **규약에 없는 메시지 종류나 필드를 만들지 않는다.** 다른 영역과 메시지가 맞지 않으면 코드를 고치기 전에 [docs/interfaces.md](docs/interfaces.md) 변경을 먼저 제안한다(양쪽 영역 담당이 승인).
 
 ## 2. 브랜치 구조
 

@@ -1,58 +1,118 @@
-# 인터페이스 정의 (초안)
+# 인터페이스 정의 (규약 A·B·C)
 
-세 트랙(로봇·안전 / 파이2 판단 / 파이1 카메라·웹)이 서로 기다리지 않고 병렬로 작업하기 위한 계약이다. **변경은 PR로만** 하고, 변경 시 영향받는 트랙에 알린다.
-`[사실]` 저장소에서 확인 / `[초안]` 이 프로젝트에서 새로 정의, 리뷰 필요 / `[미정]` 1단계 시험 후 결정
+장치 사이의 메시지 계약이다. 각 영역(로봇 / 서버 / 판단)이 서로 기다리지 않고 **가짜 상대**로 먼저 개발하기 위한 기준이다. **변경은 PR로만** 하고, 규약 양쪽 영역의 담당이 모두 승인한다.
 
-기준은 [plan.md](plan.md)와 [architecture.md](architecture.md)다. 수동 조종은 범위에서 제외했으므로 `/cmd_vel_web`·`WS /ws/teleop`은 없다.
+- 구조(장치 4개, 규약 3개, 판단은 서버를 거쳐 로봇과 통신)는 **2026-12-10 확정**이다 ([plan.md](plan.md) §2, [architecture.md](architecture.md)).
+- 메시지의 **세부 값**(주기, 끊김 판정 시간, 속도 상한, 필드 형식 등)은 **v0.1 초안**이다. 전체 내용과 예시는 [contracts-draft.md](contracts-draft.md)에 있고, 회의·시험으로 값이 확정되면 이 문서로 옮기고 버전을 올린다.
+- 표기: `[사실]` 저장소·공식 패키지에서 확인 / `[초안]` 이 프로젝트에서 정의, 값은 미확정 / `[결정 필요]` 회의·시험으로 정할 값
+- 에이전트와 사람 모두 **규약에 없는 메시지 종류나 필드를 만들지 않는다.** 필요하면 규약 변경을 먼저 제안한다.
 
-## 1. 토픽·서비스 (로봇의 ROS2, 파이2는 rosbridge로 접근)
-파이1·파이2에는 ROS2가 없다. 아래 이름은 로봇의 ROS2 토픽·서비스이거나(파이2는 rosbridge(WebSocket)로 구독·발행), 파이2·파이1 프로그램이 주고받는 JSON 메시지의 논리 이름이다 **[초안]**. `/auto_state`, `/auto_enable`은 파이2 판단 프로그램 ↔ 파이1 웹 서버 사이의 메시지이며 전달 방식은 §3에서 정한다.
+```mermaid
+flowchart LR
+    PC["PC 브라우저"] <-->|"규약 C · HTTP"| S["서버 (파이1)"]
+    R["로봇 (ODROID · ROS2)"] <-->|"규약 A · rosbridge"| S
+    S <-->|"규약 B · WebSocket"| J["판단 (파이2)"]
+```
+
+| 규약 | 구간 | 방식 | 승인 | 버전 |
+|---|---|---|---|---|
+| A | 로봇 ↔ 서버(파이1) | rosbridge v2 (WebSocket, JSON). 영상은 별도 채널 `[결정 필요]` | 로봇 담당 + 서버 담당 | v0.1 초안 |
+| B | 서버(파이1) ↔ 판단(파이2) | WebSocket, JSON 텍스트 (영상 `frame`만 바이너리) | 서버 담당 + 판단 담당 | v0.2 초안 (영상 부분 HSJ·JSH 합의 12/11) |
+| C | PC(브라우저) ↔ 서버(파이1) | HTTP + JSON, 토큰 인증 | 서버 담당 (+ 화면 사용자) | v0.1 초안 |
+
+판단(파이2)은 로봇과 직접 통신하지 않는다. 브라우저에는 rosbridge를 노출하지 않는다. 비상정지는 규약 B를 거치지 않고 서버가 로봇에 바로 보낸다(규약 A `/estop`).
+
+## 1. 로봇 안의 토픽 (ROS2, 로봇 내부)
 
 | 토픽 | 타입 | 발행 → 구독 | 비고 |
 |---|---|---|---|
 | `/cmd_vel` | `geometry_msgs/Twist` | `stella_safety` → `stella_md_node` | [사실] 구독 확인. **발행은 `stella_safety`만** |
-| `/cmd_vel_auto` | `geometry_msgs/Twist` | 파이2 판단 노드 → `stella_safety` | [초안] 자동 주행 명령. 상태 머신 출력 |
-| `/auto_state` | JSON 메시지 | 파이2 판단 프로그램 → 웹 서버 | [초안] 아래 형식 참고 |
-| `/auto_enable` | JSON 요청 `{"enable":true}` | 웹 서버 → 파이2 판단 프로그램 | [초안] true 자동 모드 시작, false 정지 |
-| `/estop` | `std_srvs/SetBool` | 웹 서버 → `stella_safety` | [초안] `data=true` 발동, `false` 해제 |
-| `/safety_state` | `std_msgs/String` (JSON) | `stella_safety` → 웹 서버 | [초안] 상태(정상/타임아웃/비상정지), 현재 출력 속도 |
 | `/odom` | `nav_msgs/Odometry` | `stella_md_node` → 전체 | [사실] frame `odom`→`base_footprint` |
 | `/scan` | `sensor_msgs/LaserScan` | `ydlidar` → 전체 | [사실] frame `base_scan` |
 | `/imu` | `sensor_msgs/Imu` | `stella_ahrs` → 전체 | [사실] frame `imu_link` |
+| `/camera` | `sensor_msgs/Image` | 공식 `stella_camera` → 전체 | 320×240, 10 Hz, 압축 없음 [초안: 공식 패키지 값, 실측 필요] |
 
-`/auto_state` 형식 [초안]:
-```json
-{"state":"STOP","reason":"obstacle_front","front_m":0.42,"free_left_m":1.8,"free_right_m":0.6,"person":false,"stamp":0.0}
-```
-- `state`: `IDLE`(대기) / `FORWARD`(전진) / `STOP`(정지) / `TURN`(제자리 회전)
-- `reason`: `none` / `obstacle_front` / `person` / `no_free_space` / `estop` / `link_lost`
+## 2. 규약 A: 로봇 ↔ 서버(파이1) `v0.1 초안`
 
-`stella_safety` 파라미터 [초안]: `timeout_s=0.5`, `max_linear`(시연은 0.3 m/s보다 낮게, 값은 시험으로 확정), `max_angular=1.5`(rad/s), 우선순위 `estop > auto`. 전방 근접 정지는 포함 여부 **[결정 필요]** (plan.md §11).
+서버가 로봇의 rosbridge에 접속해 토픽을 구독·발행한다. rosbridge 포트는 **파이1에서만** 접속을 허용한다. rosbridge가 12/10 게이트에서 안 되면 로봇 쪽 Python 중계 프로그램이 같은 내용을 WebSocket JSON으로 보낸다(대안).
 
-## 2. 웹 API (PC ↔ 파이1, HTTP)
-모든 요청에 헤더 `Authorization: Bearer <토큰>`이 필요하다. 토큰이 없거나 틀리면 `401`.
+| 이름 | 타입 | 방향 | 주기 [초안] |
+|---|---|---|---|
+| `/scan` | `sensor_msgs/LaserScan` | 로봇 → 서버 | 10 Hz (`throttle_rate` 100 ms), 줄여 보낼지 `[결정 필요]` |
+| `/odom` | `nav_msgs/Odometry` | 로봇 → 서버 | 10 Hz로 줄여 구독 |
+| `/safety_state` | `std_msgs/String` (JSON) | 로봇 → 서버 | 10 Hz |
+| `/cmd_vel_auto` | `geometry_msgs/Twist` | 서버 → 로봇 | 10 Hz, 정지 중에도 0을 계속 보냄 |
+| `/estop` | `std_srvs/SetBool` 서비스 | 서버 → 로봇 | 누를 때. `true` 발동, `false` 해제 |
+| 영상 | `/camera` 그대로 또는 JPEG 별도 채널 | 로봇 → 서버 | 방식·해상도·fps `[결정 필요]` |
 
-| 메서드 · 경로 | 설명 | 요청 / 응답 |
+`/safety_state` 형식 [초안]: `{"mode":"ok","v":0.10,"w":0.0,"last_cmd_age":0.08}`, `mode`는 `ok` / `timeout` / `estop` / `boot`.
+
+`stella_safety` 파라미터 [초안]: `timeout_s=0.5`(원본), 우선순위 `estop > auto`, `max_linear` `[결정 필요: 0.2 m/s 제안]`, `max_angular=1.5` rad/s(원본). 전방 근접 정지 포함 여부 `[결정 필요: 넣음 제안]`.
+
+이상 상황, 시간 기준, 성능 목표, 대안의 세부: [contracts-draft.md 규약 A](contracts-draft.md#규약-a-로봇--서버파이1-v01-초안)
+
+## 3. 규약 B: 서버(파이1) ↔ 판단(파이2) `v0.2 초안`
+
+서버가 기다리고 판단이 접속한다. 모든 메시지에 `type`, `seq`, `t`(보낸 시각, 초)를 넣고, 접속 직후 양쪽이 `hello`로 버전을 확인한다.
+
+| type | 방향 | 언제 [초안] | 내용 |
+|---|---|---|---|
+| `sensor` | 서버 → 판단 | 0.1초마다 | `scan`(줄일지 `[결정 필요]`), `odom`, `safety`(규약 A `mode`), `robot_ok` |
+| `enable` | 서버 → 판단 | 시작·정지를 누를 때 + 접속 직후 1회 | `on: true/false` |
+| `frame` | 서버 → 판단 | `frame_req on:true` 1번에 1장 (요청-응답) | 바이너리: 머리말 12바이트(프레임 ID 4 + 촬영 시각 8) + JPEG 1장 |
+| `cmd` | 판단 → 서버 | 0.1초마다, 정지 중에도 0 | `v`, `w` (`v` 상한 `[결정 필요: 0.15 m/s 제안]`, 후진 없음) |
+| `state` | 판단 → 서버 | 0.1초마다 | `state`, `reason`, `front_m`, `left_m`, `right_m`, `person` |
+| `frame_req` | 판단 → 서버 | 라이다가 `[결정 필요: 1.0 m]` 안에서 장애물을 볼 때. 앞 프레임 처리를 마치면 다시 보냄 | `on: true`(최신 1장 요청) / `false`(그만) |
+| `hello` | 양쪽 | 접속 직후 1회 | `role`, `version` |
+
+- `state`: `IDLE` / `FORWARD` / `STOP` / `TURN`
+- `reason`: `none` / `obstacle_front` / `person` / `no_free_space` / `turn_timeout` / `link_lost` / `robot_lost` / `disabled`
+- `person`: `true` / `false` / `null`(모름)
+- 정지·회전 기준값(`stop_dist`, `clear_dist`, `free_min`, 회전 속도)은 판단 내부 설정이며 규약에 넣지 않는다.
+- 영상(v0.2): 서버는 프레임을 쌓지 않고 **최신 1장만** 보관했다가 요청이 오면 보낸다. 보낸 프레임에 대한 다음 요청이 오기 전에는 더 보내지 않는다. 판단은 촬영 후 **0.5초**가 지난 프레임의 결과를 `person: null`(모름)로 처리한다. 촬영 시각은 로봇 카메라(로봇 시계) 기준이라 시간 동기화(pi-hub 3.3, baseline 0.5)가 전제다. 근거: 12/10 파이 영상 시험(요청-응답 검출 지연 P95 278 ms, 순차 방식 1,738 ms).
+
+메시지 예시, 이상 상황, 시간 규칙, 성능 목표의 세부: [contracts-draft.md 규약 B](contracts-draft.md#규약-b-서버파이1--판단파이2-v01-초안)
+
+## 4. 규약 C: PC(브라우저) ↔ 서버(파이1) `v0.1 초안`
+
+모든 요청에 헤더 `Authorization: Bearer <토큰>`이 필요하다. 토큰은 파이1 환경 변수에만 두고, 없거나 틀리면 `401`. 같은 공유기 안에서만 접속한다.
+
+| 메서드 · 경로 | 요청 | 응답 |
 |---|---|---|
-| `GET /api/status` | 상태 | `{"auto":{"state":"STOP","reason":"obstacle_front","front_m":0.42,"person":false},"odom":{"x":0,"y":0,"yaw":0,"v":0,"w":0},"safety":"ok","links":{"pc_pi1":"ok","pi1_pi2":"ok","pi2_robot":"ok"},"sensors":{"odom":"ok","scan":"ok","imu":"ok","camera":"ok"}}` |
-| `POST /api/auto` | 자동 모드 시작·정지 | `{"enable":true}` → `{"enabled":true}` |
-| `POST /api/estop` | 비상정지 | `{"engage":true}` → `{"engaged":true}` |
-| `GET /api/log` | 최근 이벤트 로그 (선택) | `[{"t":0.0,"msg":"..."}]` |
+| `GET /api/status` | – | 아래 예시 |
+| `POST /api/auto` | `{"enable":true}` | `{"enabled":true}` |
+| `POST /api/estop` | `{"engage":true}` 발동 / `false` 해제 | `{"engaged":true}` |
+| `GET /api/log` (선택) | – | `[{"t":0.0,"msg":"..."}]` |
+
+```json
+{"auto":{"enabled":true,"state":"STOP","reason":"obstacle_front","front_m":0.42,"person":null},
+ "odom":{"x":0.52,"y":0.01,"yaw":0.03,"v":0.0,"w":0.0},
+ "safety":"ok",
+ "links":{"pc_pi1":"ok","pi1_robot":"ok","pi1_pi2":"ok"},
+ "sensors":{"scan":"ok","odom":"ok","camera":"none"}}
+```
+
+- 연결 구간은 `pc_pi1`, `pi1_robot`, `pi1_pi2` 세 개다(판단은 로봇과 직접 연결하지 않으므로 `pi2_robot`은 없다). 값: `ok` / `lost` / `none`.
+- 브라우저는 0.5초마다 `GET /api/status`를 부르고, `[결정 필요: 2초]` 동안 요청이 없으면 서버가 자동 모드를 끈다.
+- 로봇이나 판단이 끊긴 상태, 비상정지 중의 자동 시작 요청은 `409`. 로봇이 비상정지 요청에 응답하지 않으면 `503`.
 
 규칙
 - 자동 모드는 **시작 요청 이후에만** `/cmd_vel_auto`가 나가고, 정지·연결 끊김 시 즉시 멈춘다.
-- 웹 연결이 끊기면 서버는 자동 모드를 끄고, 로봇의 `stella_safety`도 0.5초 안에 멈춘다 (두 겹).
-- 속도 값은 판단 노드에서 한 번, 로봇에서 한 번 더 상한으로 자른다.
-- 파이1 웹 서버가 로봇·파이2와 연결하는 방식(1단계 통신 시험 결과)은 **[미정]**이며, 정해지면 아래 §3에 적는다.
+- 브라우저 연결이 끊기면 서버는 자동 모드를 끄고, 로봇의 `stella_safety`도 0.5초 안에 멈춘다 (두 겹).
+- 속도 값은 판단에서 한 번, 로봇에서 한 번 더 상한으로 자른다.
 
-## 3. 파이 간 통신 (미정)
-1단계(12/07~12/09) 시험 후 채운다.
-| 구간 | 보내는 것 | 후보 방식 | 비고 |
+화면에 꼭 보여야 하는 것과 오류 처리의 세부: [contracts-draft.md 규약 C](contracts-draft.md#규약-c-pc브라우저--서버파이1-v01-초안)
+
+## 5. 1단계 파이 간 통신 시험 기록
+
+1단계(12/07~12/09)에 카메라 모듈 → 파이1 → 파이2 영상 전송을 시험했다. 측정값과 선택 근거는 아직 저장소에 기록되지 않았다 (`add-pi-hub` 3.2, 3.4). 결과는 규약 B의 `frame` 전송과 영상 채널 결정에 쓴다.
+
+| 구간 | 보낸 것 | 후보 방식 | 결과 |
 |---|---|---|---|
-| 파이1 → 파이2 | 카메라 영상 또는 1차 가공 값 | RTSP / WebSocket / ZeroMQ / 기타 (ROS2 없음) | 지연·손실·CPU 사용률 측정 후 선택 |
-| 파이2 ↔ 로봇 (2단계) | `/scan`·`/odom`·`/imu` 구독, `/cmd_vel_auto` 발행 | rosbridge(WebSocket) | 로봇에 `rosbridge_suite` 설치 필요 **[추정, 12/10 시험]** |
-| 로봇 ↔ 파이1 (3단계) | `/odom`·`/scan` 요약, `/estop` | rosbridge 재사용 / WebSocket / MQTT | 파이1은 ROS2 없음 **[미정]** |
+| 파이1 → 파이2 | 카메라 영상 또는 1차 가공 값 | RTSP / WebSocket / ZeroMQ 등 | 기록 필요 |
 
-## 4. 변경 절차
-1. 이 문서를 수정하는 PR을 올리고 영향받는 트랙의 팀원을 리뷰어로 지정한다.
-2. 승인 후 병합하고, 구현은 병합된 내용을 기준으로 맞춘다.
+## 6. 변경 절차
+
+1. 규약 버전을 올리고(예: A-0.1 → A-0.2) 이 문서와 [contracts-draft.md](contracts-draft.md)(확정 후에는 `contracts/`)를 함께 고친다.
+2. PR을 올리고 규약 양쪽 영역의 담당을 리뷰어로 지정한다. 두 사람이 모두 승인해야 병합한다.
+3. 구현은 병합된 내용을 기준으로 맞춘다.
