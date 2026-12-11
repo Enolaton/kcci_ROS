@@ -1,0 +1,54 @@
+name: pr-merged-notify
+
+# dev 대상 PR이 병합되면 Slack #pr알림에 승인·병합 완료를 알린다.
+# 누가 어떻게 병합했는지와 상관없이 병합 이벤트 하나로 동작한다.
+# 토큰은 저장소 Secrets의 SLACK_BOT_TOKEN에만 있다. 값을 출력하지 않는다.
+on:
+  pull_request:
+    types: [closed]
+    branches: [dev]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  notify:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Slack #pr알림에 승인·병합 완료 알림
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL_ID: C0CNLEDE8LE
+          REPO: ${{ github.repository }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # 승인한 사람의 GitHub ID를 팀 이름으로 바꾼다 (모르는 ID는 그대로 쓴다)
+          approvers=""
+          for login in $(gh api "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+              --jq '[.[] | select(.state=="APPROVED") | .user.login] | unique | .[]'); do
+            case "$login" in
+              Enolaton) name="재웅" ;;
+              ning00120-pixel) name="성헌" ;;
+              GGomak1) name="성재" ;;
+              *) name="$login" ;;
+            esac
+            approvers="${approvers:+${approvers}, }${name}"
+          done
+          approvers="${approvers:-확인 불가}"
+          # Slack 특수문자 이스케이프 (제목의 <!channel> 같은 문자가 멘션이 되지 않게)
+          title="$(printf '%s' "$PR_TITLE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+          text=":white_check_mark: PR #${PR_NUMBER} 승인·병합 완료: ${title} (승인: ${approvers})"
+          payload="$(jq -n --arg ch "$CHANNEL_ID" --arg text "$text" '{channel:$ch, text:$text}')"
+          response="$(curl -sS https://slack.com/api/chat.postMessage \
+            -H "Authorization: Bearer ${SLACK_BOT_TOKEN}" \
+            -H "Content-type: application/json; charset=utf-8" \
+            --data "$payload")"
+          if [ "$(echo "$response" | jq -r '.ok')" != "true" ]; then
+            echo "Slack 오류: $(echo "$response" | jq -r '.error')"
+            exit 1
+          fi
